@@ -13,42 +13,49 @@ void main() {
     sqfliteFfiInit();
   });
 
-  late HydraDatabase db;
-  late HydraController controller;
-
-  setUp(() async {
-    db = HydraDatabase(
-      databaseFactoryOverride: databaseFactoryFfi,
-      databasePath: inMemoryDatabasePath,
-    );
-    controller = HydraController(
-      waterRepository: WaterRepository(db),
-      settingsRepository: SettingsRepository(db),
-      notificationClient: NoopNotificationClient(),
-      clock: () => DateTime(2026, 11, 26, 16, 0),
-    );
-    await controller.initialize();
-  });
-
-  tearDown(() async {
-    await db.close();
-  });
-
-  Future<void> pumpAsyncStep(WidgetTester tester) async {
+  Future<({HydraDatabase db, HydraController controller})> createController(
+    WidgetTester tester,
+  ) async {
+    late HydraDatabase db;
+    late HydraController controller;
     await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 25));
+      db = HydraDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        databasePath: inMemoryDatabasePath,
+      );
+      controller = HydraController(
+        waterRepository: WaterRepository(db),
+        settingsRepository: SettingsRepository(db),
+        notificationClient: NoopNotificationClient(),
+        clock: () => DateTime(2026, 11, 26, 16, 0),
+      );
+      await controller.initialize();
     });
-    await tester.pump();
+    return (db: db, controller: controller);
+  }
+
+  Future<void> pumpUntil(
+    WidgetTester tester,
+    bool Function() predicate,
+  ) async {
+    for (var i = 0; i < 60; i++) {
+      if (predicate()) return;
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      });
+      await tester.pump();
+    }
   }
 
   group('SettingsScreen', () {
     testWidgets('updates daily goal and computes weight-based suggestion', (tester) async {
+      final ctx = await createController(tester);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: ListenableBuilder(
-              listenable: controller,
-              builder: (_, _) => SettingsScreen(controller: controller),
+              listenable: ctx.controller,
+              builder: (_, _) => SettingsScreen(controller: ctx.controller),
             ),
           ),
         ),
@@ -61,22 +68,24 @@ void main() {
       expect(find.text('Suggested: 2,450 ml (35 ml/kg)'), findsOneWidget);
 
       await tester.tap(find.text('Apply'));
-      await pumpAsyncStep(tester);
-      await pumpAsyncStep(tester);
+      await pumpUntil(tester, () => ctx.controller.settings.dailyGoalMl == 2450);
 
-      expect(controller.settings.dailyGoalMl, 2450);
-      expect(controller.settings.bodyWeightKg, 70.0);
+      expect(ctx.controller.settings.dailyGoalMl, 2450);
+      expect(ctx.controller.settings.bodyWeightKg, 70.0);
+
+      await tester.runAsync(() => ctx.db.close());
     });
 
-    testWidgets('toggles reminders and opens JSON export dialog', (tester) async {
-      await controller.addWater(300);
+    testWidgets('opens JSON export dialog with logged entries', (tester) async {
+      final ctx = await createController(tester);
+      await tester.runAsync(() => ctx.controller.addWater(300));
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: ListenableBuilder(
-              listenable: controller,
-              builder: (_, _) => SettingsScreen(controller: controller),
+              listenable: ctx.controller,
+              builder: (_, _) => SettingsScreen(controller: ctx.controller),
             ),
           ),
         ),
@@ -94,17 +103,20 @@ void main() {
 
       expect(find.text('Export JSON'), findsNWidgets(2));
       expect(find.textContaining('"amountMl": 300'), findsOneWidget);
+
+      await tester.runAsync(() => ctx.db.close());
     });
 
     testWidgets('clear all data resets entries and settings after confirmation', (tester) async {
-      await controller.addWater(500);
+      final ctx = await createController(tester);
+      await tester.runAsync(() => ctx.controller.addWater(500));
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: ListenableBuilder(
-              listenable: controller,
-              builder: (_, _) => SettingsScreen(controller: controller),
+              listenable: ctx.controller,
+              builder: (_, _) => SettingsScreen(controller: ctx.controller),
             ),
           ),
         ),
@@ -122,11 +134,12 @@ void main() {
 
       expect(find.text('Clear all data?'), findsOneWidget);
       await tester.tap(find.text('Clear data'));
-      await pumpAsyncStep(tester);
-      await pumpAsyncStep(tester);
+      await pumpUntil(tester, () => ctx.controller.allEntries.isEmpty);
 
-      expect(controller.allEntries, isEmpty);
-      expect(controller.todaySummary.totalMl, 0);
+      expect(ctx.controller.allEntries, isEmpty);
+      expect(ctx.controller.todaySummary.totalMl, 0);
+
+      await tester.runAsync(() => ctx.db.close());
     });
   });
 }
