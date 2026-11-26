@@ -79,6 +79,7 @@ class _HomeShellState extends State<HomeShell> {
                   children: screens,
                 ),
           bottomNavigationBar: NavigationBar(
+            key: const Key('hydra_nav_bar'),
             selectedIndex: _currentIndex,
             onDestinationSelected: (index) {
               setState(() => _currentIndex = index);
