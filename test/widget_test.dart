@@ -34,7 +34,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Hydra'), findsOneWidget);
-    expect(find.text('0 ml'), findsOneWidget);
+    expect(find.text('0 ml'), findsNWidgets(2));
     expect(find.text('Dashboard'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Patterns'), findsOneWidget);
