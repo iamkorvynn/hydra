@@ -102,7 +102,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          StreakSummaryCard(stats: controller.streakStats),
+          StreakSummaryCard(
+            stats: controller.streakStats,
+            streakAtRisk: controller.streakAtRisk,
+          ),
           const SizedBox(height: 16),
           MonthCalendarCard(
             displayedMonth: _displayedMonth,
