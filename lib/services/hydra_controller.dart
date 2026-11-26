@@ -10,6 +10,7 @@ import 'package:hydra/services/settings_repository.dart';
 import 'package:hydra/services/water_repository.dart';
 import 'package:hydra/utils/date_utils.dart';
 import 'package:hydra/utils/export_formatter.dart';
+import 'package:hydra/utils/hydration_insights.dart';
 import 'package:hydra/utils/pattern_calculator.dart';
 import 'package:hydra/utils/reminder_calculator.dart';
 import 'package:hydra/utils/streak_calculator.dart';
@@ -86,6 +87,29 @@ class HydraController extends ChangeNotifier {
   /// Up to 10 most recent entries across all days.
   List<WaterEntry> get recentEntries =>
       _allEntries.take(10).toList(growable: false);
+
+  /// Evaluates today's intake pace relative to waking hours.
+  HydrationPace get todayPace => HydrationInsights.evaluatePace(
+        todaySummary: todaySummary,
+        settings: _settings,
+        now: now,
+      );
+
+  /// Next scheduled daily reminder timestamp, or null when reminders are off.
+  DateTime? get nextReminderAt => HydrationInsights.nextReminderTime(
+        settings: _settings,
+        now: now,
+      );
+
+  /// Celebratory label when the current streak hits a milestone.
+  String? get streakMilestone =>
+      HydrationInsights.streakMilestoneLabel(_streakStats.currentStreak);
+
+  /// Top 5 highest-intake days across recorded history.
+  List<DailySummary> get topBestDays => HydrationInsights.topBestDays(
+        _allEntries,
+        goalMl: _settings.dailyGoalMl,
+      );
 
   /// Loads initial settings and entries from SQLite without seeding demo data.
   Future<void> initialize() async {
@@ -230,6 +254,18 @@ class HydraController extends ChangeNotifier {
 
   /// Exports all entries as RFC 4180 CSV.
   String exportCsv() => ExportFormatter.toCsvString(_allEntries);
+
+  /// Imports entries from a previously exported JSON payload.
+  Future<int> importJsonBackup(String rawJson) async {
+    final parsed = ExportFormatter.parseJsonEntries(rawJson);
+    if (parsed.isEmpty) return 0;
+    final insertedCount = await waterRepository.insertEntries(parsed);
+    _lastUndo = null;
+    await _reloadState();
+    await _syncReminders();
+    notifyListeners();
+    return insertedCount;
+  }
 
   /// Returns all logged entries for calendar [day], newest first.
   List<WaterEntry> entriesForDay(DateTime day) {
