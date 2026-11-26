@@ -50,4 +50,10 @@ abstract final class HydraCalculator {
     }
     return '$ml ml';
   }
+
+  /// Estimates remaining standard glasses (default 250 ml) needed for [summary].
+  static int remainingGlasses(DailySummary summary, {int glassSizeMl = 250}) {
+    if (summary.remainingMl <= 0 || glassSizeMl <= 0) return 0;
+    return (summary.remainingMl / glassSizeMl).ceil();
+  }
 }
