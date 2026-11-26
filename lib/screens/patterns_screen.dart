@@ -2,6 +2,7 @@ import 'package:hydra/services/hydra_controller.dart';
 import 'package:hydra/theme/hydra_colors.dart';
 import 'package:hydra/utils/date_utils.dart';
 import 'package:hydra/utils/hydration_calculator.dart';
+import 'package:hydra/widgets/best_days_card.dart';
 import 'package:hydra/widgets/empty_state_view.dart';
 import 'package:hydra/widgets/hourly_intake_chart.dart';
 import 'package:hydra/widgets/stat_card.dart';
@@ -80,6 +81,8 @@ class PatternsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           HourlyIntakeChart(hourlyAverages: patterns.hourlyAverages),
+          const SizedBox(height: 16),
+          BestDaysCard(bestDays: controller.topBestDays),
           if (controller.allEntries.isEmpty) ...[
             const SizedBox(height: 16),
             const EmptyStateView(
