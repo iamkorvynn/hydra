@@ -122,36 +122,56 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          HydraDateUtils.relativeDayLabel(
-                            _selectedDay,
-                            controller.now,
-                          ),
-                          style: HydraTypography.sectionTitle,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${HydraCalculator.formatMl(selectedSummary.totalMl)} / ${HydraCalculator.formatMl(selectedSummary.goalMl)} • ${HydraCalculator.statusText(selectedSummary)}',
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              HydraDateUtils.relativeDayLabel(
+                                _selectedDay,
+                                controller.now,
+                              ),
+                              style: HydraTypography.sectionTitle,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${HydraCalculator.formatMl(selectedSummary.totalMl)} / ${HydraCalculator.formatMl(selectedSummary.goalMl)} • ${HydraCalculator.statusText(selectedSummary)}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
                                     color: selectedSummary.isGoalMet
                                         ? HydraColors.tierMet
                                         : colorScheme.onSurfaceVariant,
                                   ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      FilledButton.tonalIcon(
+                        onPressed: _addForSelectedDay,
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('Add'),
+                      ),
+                    ],
                   ),
-                  FilledButton.tonalIcon(
-                    onPressed: _addForSelectedDay,
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text('Add'),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: selectedSummary.clampedProgress,
+                      minHeight: 7,
+                      color: selectedSummary.isGoalMet
+                          ? HydraColors.tierMet
+                          : colorScheme.primary,
+                      backgroundColor: colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.6),
+                    ),
                   ),
                 ],
               ),
