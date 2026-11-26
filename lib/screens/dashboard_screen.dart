@@ -46,7 +46,11 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Future<void> _editEntry(BuildContext context, WaterEntry entry) async {
-    final result = await showAddEditEntrySheet(context, existing: entry);
+    final result = await showAddEditEntrySheet(
+      context,
+      existing: entry,
+      onDelete: () => _deleteEntry(context, entry),
+    );
     if (result == null) return;
     await controller.updateEntry(
       entry.copyWith(
