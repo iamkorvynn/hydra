@@ -105,6 +105,10 @@ class HydraController extends ChangeNotifier {
   String? get streakMilestone =>
       HydrationInsights.streakMilestoneLabel(_streakStats.currentStreak);
 
+  /// True when user has an active streak from yesterday not yet secured today.
+  bool get streakAtRisk =>
+      _streakStats.currentStreak > 0 && !todaySummary.isGoalMet;
+
   /// Top 5 highest-intake days across recorded history.
   List<DailySummary> get topBestDays => HydrationInsights.topBestDays(
         _allEntries,
