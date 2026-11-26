@@ -7,6 +7,7 @@ import 'package:hydra/utils/hydration_calculator.dart';
 import 'package:hydra/widgets/add_edit_entry_sheet.dart';
 import 'package:hydra/widgets/empty_state_view.dart';
 import 'package:hydra/widgets/entry_list_tile.dart';
+import 'package:hydra/widgets/pace_banner_card.dart';
 import 'package:hydra/widgets/quick_add_bar.dart';
 import 'package:hydra/widgets/stat_card.dart';
 import 'package:hydra/widgets/water_progress_ring.dart';
@@ -112,6 +113,12 @@ class DashboardScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 14),
+          PaceBannerCard(
+            pace: controller.todayPace,
+            nextReminderAt: controller.nextReminderAt,
+            milestoneLabel: controller.streakMilestone,
           ),
           const SizedBox(height: 18),
           QuickAddBar(
