@@ -6,6 +6,8 @@ import 'package:hydra/utils/date_utils.dart';
 import 'package:hydra/utils/hydration_calculator.dart';
 import 'package:hydra/utils/reminder_calculator.dart';
 import 'package:hydra/utils/validation.dart';
+import 'package:hydra/widgets/quick_add_presets_dialog.dart';
+import 'package:hydra/widgets/reminder_preview_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Settings screen for daily goal, weight suggestion, reminders, theme, and data export/clear.
@@ -161,6 +163,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _editQuickAddPresets() async {
+    final updated = await showQuickAddPresetsDialog(
+      context,
+      currentPresets: widget.controller.settings.quickAddPresets,
+    );
+    if (updated == null) return;
+    await widget.controller.updateSettings(
+      widget.controller.settings.copyWith(quickAddPresets: updated),
+    );
+    _showMessage('Quick-add presets updated');
+  }
+
+  Future<void> _showImportDialog() async {
+    final textController = TextEditingController();
+    final imported = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Import JSON backup'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Paste exported Hydra JSON below to restore entries.',
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: textController,
+                  maxLines: 6,
+                  decoration: const InputDecoration(
+                    hintText: '{"app": "Hydra", "entries": [...]}',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              try {
+                final count = await widget.controller.importJsonBackup(
+                  textController.text,
+                );
+                if (context.mounted) {
+                  Navigator.of(context).pop(count);
+                }
+              } on FormatException {
+                if (context.mounted) {
+                  _showMessage('Invalid Hydra JSON format');
+                }
+              }
+            },
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
+    textController.dispose();
+    if (imported != null) {
+      _showMessage('Imported $imported entr${imported == 1 ? 'y' : 'ies'}');
+    }
+  }
+
   Future<void> _confirmClearAllData() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -289,6 +362,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: _saveGoalAndWeight,
                       child: const Text('Save goal'),
                     ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _editQuickAddPresets,
+                      icon: const Icon(Icons.tune_rounded, size: 18),
+                      label: Text(
+                        'Quick-add presets (${settings.quickAddPresets.join(" / ")} ml)',
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -368,6 +449,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => showReminderPreviewSheet(
+                        context,
+                        plan: plan,
+                      ),
+                      icon: const Icon(Icons.schedule_rounded, size: 18),
+                      label: const Text('Preview reminder times'),
+                    ),
                   ),
                   const Divider(height: 24),
                   SwitchListTile(
@@ -482,6 +575,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _showImportDialog,
+                    icon: const Icon(Icons.file_upload_outlined, size: 18),
+                    label: const Text('Import JSON backup'),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
