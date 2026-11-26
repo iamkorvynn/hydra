@@ -27,60 +27,63 @@ class EntryListTile extends StatelessWidget {
         showDate ? '${HydraDateUtils.formatMonthDay(entry.timestamp)} • ' : '';
     final hasNote = entry.note != null && entry.note!.trim().isNotEmpty;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer.withValues(alpha: 0.75),
-                borderRadius: BorderRadius.circular(12),
+    return Semantics(
+      label: '${entry.amountMl} milliliters at $timeStr',
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.75),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.water_drop_rounded,
+                  color: colorScheme.primary,
+                  size: 22,
+                ),
               ),
-              child: Icon(
-                Icons.water_drop_rounded,
-                color: colorScheme.primary,
-                size: 22,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      HydraCalculator.formatMl(entry.amountMl),
+                      style: HydraTypography.sectionTitle.copyWith(fontSize: 16),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      hasNote ? '$datePrefix$timeStr • ${entry.note}' : '$datePrefix$timeStr',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    HydraCalculator.formatMl(entry.amountMl),
-                    style: HydraTypography.sectionTitle.copyWith(fontSize: 16),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    hasNote ? '$datePrefix$timeStr • ${entry.note}' : '$datePrefix$timeStr',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+              IconButton(
+                tooltip: 'Edit entry',
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 20),
               ),
-            ),
-            IconButton(
-              tooltip: 'Edit entry',
-              onPressed: onEdit,
-              icon: const Icon(Icons.edit_outlined, size: 20),
-            ),
-            IconButton(
-              tooltip: 'Delete entry',
-              onPressed: onDelete,
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                size: 20,
-                color: colorScheme.error,
+              IconButton(
+                tooltip: 'Delete entry',
+                onPressed: onDelete,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: colorScheme.error,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
