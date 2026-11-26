@@ -1,30 +1,45 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:hydra/main.dart';
+import 'package:hydra/app.dart';
+import 'package:hydra/services/database_helper.dart';
+import 'package:hydra/services/hydra_controller.dart';
+import 'package:hydra/services/notification_service.dart';
+import 'package:hydra/services/settings_repository.dart';
+import 'package:hydra/services/water_repository.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUpAll(() {
+    sqfliteFfiInit();
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('HydraApp boots empty with 4 navigation tabs', (tester) async {
+    late HydraDatabase db;
+    late HydraController controller;
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.runAsync(() async {
+      db = HydraDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        databasePath: inMemoryDatabasePath,
+      );
+      controller = HydraController(
+        waterRepository: WaterRepository(db),
+        settingsRepository: SettingsRepository(db),
+        notificationClient: NoopNotificationClient(),
+        clock: () => DateTime(2026, 11, 26, 10, 0),
+      );
+      await controller.initialize();
+    });
+
+    await tester.pumpWidget(HydraApp(controller: controller, animateWave: false));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Hydra'), findsOneWidget);
+    expect(find.text('0 ml'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Patterns'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+
+    await tester.runAsync(() => db.close());
   });
 }
