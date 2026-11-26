@@ -105,7 +105,9 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '${summary.entryCount} log${summary.entryCount == 1 ? '' : 's'} today • Goal ${HydraCalculator.formatMl(summary.goalMl)}',
+                    summary.remainingMl > 0
+                        ? '${summary.entryCount} log${summary.entryCount == 1 ? '' : 's'} today • ~${HydraCalculator.remainingGlasses(summary)} glass${HydraCalculator.remainingGlasses(summary) == 1 ? '' : 'es'} (250 ml) left'
+                        : '${summary.entryCount} log${summary.entryCount == 1 ? '' : 's'} today • Goal ${HydraCalculator.formatMl(summary.goalMl)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
