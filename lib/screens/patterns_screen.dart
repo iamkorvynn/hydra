@@ -74,6 +74,28 @@ class PatternsScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: StatCard(
+                  icon: Icons.percent_rounded,
+                  label: '30-day hit rate',
+                  value: '${((patterns.thirtyDay.daysMet / 30) * 100).round()}%',
+                  subtitle: '${patterns.thirtyDay.daysMet} of 30 days met',
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: StatCard(
+                  icon: Icons.local_drink_outlined,
+                  label: 'Logged entries',
+                  value: '${controller.allEntries.length}',
+                  subtitle: 'Total sessions recorded',
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
           WeeklyBarChart(
             series: patterns.weeklySeries,
