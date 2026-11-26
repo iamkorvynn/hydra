@@ -22,6 +22,7 @@ Future<EntryFormResult?> showAddEditEntrySheet(
   BuildContext context, {
   WaterEntry? existing,
   DateTime? initialDate,
+  VoidCallback? onDelete,
 }) {
   return showModalBottomSheet<EntryFormResult>(
     context: context,
@@ -33,6 +34,7 @@ Future<EntryFormResult?> showAddEditEntrySheet(
     builder: (context) => AddEditEntrySheet(
       existing: existing,
       initialDate: initialDate,
+      onDelete: onDelete,
     ),
   );
 }
@@ -43,10 +45,12 @@ class AddEditEntrySheet extends StatefulWidget {
     super.key,
     this.existing,
     this.initialDate,
+    this.onDelete,
   });
 
   final WaterEntry? existing;
   final DateTime? initialDate;
+  final VoidCallback? onDelete;
 
   @override
   State<AddEditEntrySheet> createState() => _AddEditEntrySheetState();
@@ -227,6 +231,20 @@ class _AddEditEntrySheetState extends State<AddEditEntrySheet> {
                 onPressed: _submit,
                 child: Text(isEditing ? 'Save changes' : 'Log water'),
               ),
+              if (isEditing && widget.onDelete != null) ...[
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    widget.onDelete!();
+                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: const Text('Delete entry'),
+                ),
+              ],
             ],
           ),
         ),
