@@ -18,6 +18,18 @@ class WaterRepository {
     return entry.copyWith(id: id);
   }
 
+  /// Inserts multiple [entries] in a single SQLite transaction.
+  Future<int> insertEntries(List<WaterEntry> entries) async {
+    if (entries.isEmpty) return 0;
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      for (final entry in entries) {
+        await txn.insert(_table, entry.copyWith(clearId: true).toMap());
+      }
+    });
+    return entries.length;
+  }
+
   /// Inserts [entry] preserving an explicit [WaterEntry.id] (used for undo).
   Future<WaterEntry> restoreEntry(WaterEntry entry) async {
     final db = await _database.database;
