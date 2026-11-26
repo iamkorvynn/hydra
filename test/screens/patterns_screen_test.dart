@@ -13,35 +13,36 @@ void main() {
     sqfliteFfiInit();
   });
 
-  late HydraDatabase db;
-  late HydraController controller;
-
-  setUp(() async {
-    db = HydraDatabase(
-      databaseFactoryOverride: databaseFactoryFfi,
-      databasePath: inMemoryDatabasePath,
-    );
-    controller = HydraController(
-      waterRepository: WaterRepository(db),
-      settingsRepository: SettingsRepository(db),
-      notificationClient: NoopNotificationClient(),
-      clock: () => DateTime(2026, 11, 26, 16, 0),
-    );
-    await controller.initialize();
-  });
-
-  tearDown(() async {
-    await db.close();
-  });
+  Future<({HydraDatabase db, HydraController controller})> createController(
+    WidgetTester tester,
+  ) async {
+    late HydraDatabase db;
+    late HydraController controller;
+    await tester.runAsync(() async {
+      db = HydraDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        databasePath: inMemoryDatabasePath,
+      );
+      controller = HydraController(
+        waterRepository: WaterRepository(db),
+        settingsRepository: SettingsRepository(db),
+        notificationClient: NoopNotificationClient(),
+        clock: () => DateTime(2026, 11, 26, 16, 0),
+      );
+      await controller.initialize();
+    });
+    return (db: db, controller: controller);
+  }
 
   group('PatternsScreen', () {
     testWidgets('shows zeroed stats and empty notice before any logs', (tester) async {
+      final ctx = await createController(tester);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: ListenableBuilder(
-              listenable: controller,
-              builder: (_, _) => PatternsScreen(controller: controller),
+              listenable: ctx.controller,
+              builder: (_, _) => PatternsScreen(controller: ctx.controller),
             ),
           ),
         ),
@@ -53,17 +54,25 @@ void main() {
       expect(find.text('Last 7 days vs goal'), findsOneWidget);
       expect(find.text('Average intake by hour'), findsOneWidget);
       expect(find.text('No hydration patterns yet'), findsOneWidget);
+
+      await tester.runAsync(() => ctx.db.close());
     });
 
     testWidgets('displays best day and hourly peak after entries exist', (tester) async {
-      await controller.addWater(2400, timestamp: DateTime(2026, 11, 26, 10, 0));
+      final ctx = await createController(tester);
+      await tester.runAsync(() async {
+        await ctx.controller.addWater(
+          2400,
+          timestamp: DateTime(2026, 11, 26, 10, 0),
+        );
+      });
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: ListenableBuilder(
-              listenable: controller,
-              builder: (_, _) => PatternsScreen(controller: controller),
+              listenable: ctx.controller,
+              builder: (_, _) => PatternsScreen(controller: ctx.controller),
             ),
           ),
         ),
@@ -73,6 +82,8 @@ void main() {
       expect(find.text('No hydration patterns yet'), findsNothing);
       expect(find.text('2,400 ml'), findsWidgets);
       expect(find.textContaining('Peak 10 AM'), findsOneWidget);
+
+      await tester.runAsync(() => ctx.db.close());
     });
   });
 }
