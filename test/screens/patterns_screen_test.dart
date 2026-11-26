@@ -1,0 +1,78 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hydra/screens/patterns_screen.dart';
+import 'package:hydra/services/database_helper.dart';
+import 'package:hydra/services/hydra_controller.dart';
+import 'package:hydra/services/notification_service.dart';
+import 'package:hydra/services/settings_repository.dart';
+import 'package:hydra/services/water_repository.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+  });
+
+  late HydraDatabase db;
+  late HydraController controller;
+
+  setUp(() async {
+    db = HydraDatabase(
+      databaseFactoryOverride: databaseFactoryFfi,
+      databasePath: inMemoryDatabasePath,
+    );
+    controller = HydraController(
+      waterRepository: WaterRepository(db),
+      settingsRepository: SettingsRepository(db),
+      notificationClient: NoopNotificationClient(),
+      clock: () => DateTime(2026, 11, 26, 16, 0),
+    );
+    await controller.initialize();
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  group('PatternsScreen', () {
+    testWidgets('shows zeroed stats and empty notice before any logs', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: controller,
+              builder: (_, _) => PatternsScreen(controller: controller),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('7-day summary'), findsOneWidget);
+      expect(find.text('30-day summary'), findsOneWidget);
+      expect(find.text('Last 7 days vs goal'), findsOneWidget);
+      expect(find.text('Average intake by hour'), findsOneWidget);
+      expect(find.text('No hydration patterns yet'), findsOneWidget);
+    });
+
+    testWidgets('displays best day and hourly peak after entries exist', (tester) async {
+      await controller.addWater(2400, timestamp: DateTime(2026, 11, 26, 10, 0));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: controller,
+              builder: (_, _) => PatternsScreen(controller: controller),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('No hydration patterns yet'), findsNothing);
+      expect(find.text('2,400 ml'), findsWidgets);
+      expect(find.textContaining('Peak 10 AM'), findsOneWidget);
+    });
+  });
+}
