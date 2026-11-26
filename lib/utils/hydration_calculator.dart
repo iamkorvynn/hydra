@@ -56,4 +56,8 @@ abstract final class HydraCalculator {
     if (summary.remainingMl <= 0 || glassSizeMl <= 0) return 0;
     return (summary.remainingMl / glassSizeMl).ceil();
   }
+
+  /// Formats a streak length as singular or plural days.
+  static String formatStreakText(int days) =>
+      days == 1 ? '1 day' : '$days days';
 }
