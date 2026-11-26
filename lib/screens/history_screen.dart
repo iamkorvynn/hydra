@@ -160,6 +160,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                     ],
                   ),
+                  if (!HydraDateUtils.isSameDay(_selectedDay, today)) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _selectedDay = today;
+                            _displayedMonth = DateTime(today.year, today.month);
+                          });
+                        },
+                        icon: const Icon(Icons.today_rounded, size: 16),
+                        label: const Text('Jump to today'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
