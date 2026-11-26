@@ -95,60 +95,63 @@ class _WaterProgressRingState extends State<WaterProgressRing>
                   ),
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: (summary.isGoalMet
-                                      ? HydraColors.tierMet
-                                      : colorScheme.primary)
-                                  .withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '${summary.percentage}%',
-                              style: HydraTypography.chipLabel.copyWith(
-                                color: summary.isGoalMet
-                                    ? HydraColors.tierMet
-                                    : colorScheme.primary,
+                      padding: const EdgeInsets.all(24),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            HydraCalculator.formatMl(summary.totalMl),
-                            style: HydraTypography.ringValue.copyWith(
-                              color: colorScheme.onSurface,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          Text(
-                            'of ${HydraCalculator.formatMl(summary.goalMl)}',
-                            style: HydraTypography.ringGoal.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            HydraCalculator.statusText(summary),
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                              decoration: BoxDecoration(
+                                color: (summary.isGoalMet
+                                        ? HydraColors.tierMet
+                                        : colorScheme.primary)
+                                    .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '${summary.percentage}%',
+                                style: HydraTypography.chipLabel.copyWith(
                                   color: summary.isGoalMet
                                       ? HydraColors.tierMet
-                                      : colorScheme.secondary,
+                                      : colorScheme.primary,
                                 ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              HydraCalculator.formatMl(summary.totalMl),
+                              style: HydraTypography.ringValue.copyWith(
+                                color: colorScheme.onSurface,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            Text(
+                              'of ${HydraCalculator.formatMl(summary.goalMl)}',
+                              style: HydraTypography.ringGoal.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              HydraCalculator.statusText(summary),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: summary.isGoalMet
+                                        ? HydraColors.tierMet
+                                        : colorScheme.secondary,
+                                  ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
