@@ -38,12 +38,22 @@ class HourlyIntakeChart extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (peak != null)
-                  Text(
-                    'Peak ${_formatHour(peak.hour)} (${HydraCalculator.formatMl(peak.averageMl.round())})',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      'Peak ${_formatHour(peak.hour)} (${HydraCalculator.formatMl(peak.averageMl.round())})',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
                   ),
               ],
             ),

@@ -37,12 +37,22 @@ class WeeklyBarChart extends StatelessWidget {
               children: [
                 Text('Last 7 days vs goal', style: HydraTypography.sectionTitle),
                 const Spacer(),
-                Text(
-                  'Goal ${HydraCalculator.formatMl(goalMl)}',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Goal ${HydraCalculator.formatMl(goalMl)}',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
                 ),
               ],
             ),
@@ -92,7 +102,7 @@ class _WeeklyBarColumn extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final heightFraction =
         ceilingMl > 0 ? (day.totalMl / ceilingMl).clamp(0.0, 1.0) : 0.0;
-    final barColor = HydraColors.colorForRatio(
+    final barColor = HydraColors.heatmapColorForRatio(
       day.progressRatio,
       brightness: brightness,
     );

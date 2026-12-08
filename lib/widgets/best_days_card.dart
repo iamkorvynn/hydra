@@ -66,14 +66,14 @@ class _BestDayRow extends StatelessWidget {
         CircleAvatar(
           radius: 13,
           backgroundColor: rank == 1
-              ? HydraColors.streakAmber.withValues(alpha: 0.2)
-              : colorScheme.surfaceContainerHighest,
+              ? HydraColors.deepOcean
+              : colorScheme.surfaceContainerLow,
           child: Text(
             '$rank',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: rank == 1
-                      ? HydraColors.streakAmber
+                      ? Colors.white
                       : colorScheme.onSurfaceVariant,
                 ),
           ),
