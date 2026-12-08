@@ -92,39 +92,90 @@ class DashboardScreen extends StatelessWidget {
     final streak = controller.streakStats;
     final weeklyAvg = controller.patterns.sevenDay.averageDailyMl.round();
     final recent = controller.recentEntries;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final outlineColor = isDark
+        ? Colors.white.withValues(alpha: 0.10)
+        : HydraColors.lightOutlineVariant.withValues(alpha: 0.45);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-              child: Column(
-                children: [
-                  WaterProgressRing(
-                    summary: summary,
-                    animateWave: animateWave,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    summary.remainingMl > 0
-                        ? '${summary.entryCount} log${summary.entryCount == 1 ? '' : 's'} today • ~${HydraCalculator.remainingGlasses(summary)} glass${HydraCalculator.remainingGlasses(summary) == 1 ? '' : 'es'} (250 ml) left'
-                        : '${summary.entryCount} log${summary.entryCount == 1 ? '' : 's'} today • Goal ${HydraCalculator.formatMl(summary.goalMl)}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Today's Hydration",
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      summary.isGoalMet ? 'Goal Reached' : 'Stay Refreshed',
+                      style: HydraTypography.sectionTitle.copyWith(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: outlineColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.verified_rounded,
+                      size: 16,
+                      color: isDark
+                          ? HydraColors.aquaTeal
+                          : HydraColors.oceanBlue,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Goal: ${HydraCalculator.formatMl(summary.goalMl)}',
+                      style: HydraTypography.chipLabel.copyWith(
+                        fontSize: 12.5,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: WaterProgressRing(
+              summary: summary,
+              animateWave: animateWave,
             ),
           ),
-          const SizedBox(height: 14),
-          PaceBannerCard(
-            pace: controller.todayPace,
-            nextReminderAt: controller.nextReminderAt,
-            milestoneLabel: controller.streakMilestone,
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              summary.remainingMl > 0
+                  ? '${summary.entryCount} log${summary.entryCount == 1 ? '' : 's'} today • ~${HydraCalculator.remainingGlasses(summary)} glass${HydraCalculator.remainingGlasses(summary) == 1 ? '' : 'es'} (250 ml) left'
+                  : '${summary.entryCount} log${summary.entryCount == 1 ? '' : 's'} today • Goal ${HydraCalculator.formatMl(summary.goalMl)}',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+              textAlign: TextAlign.center,
+            ),
           ),
           const SizedBox(height: 18),
           QuickAddBar(
@@ -135,7 +186,13 @@ class DashboardScreen extends StatelessWidget {
             undoLabel: controller.lastUndo != null ? 'Undo last' : null,
             onUndo: () => controller.undoLastAction(),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+          PaceBannerCard(
+            pace: controller.todayPace,
+            nextReminderAt: controller.nextReminderAt,
+            milestoneLabel: controller.streakMilestone,
+          ),
+          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
@@ -171,7 +228,7 @@ class DashboardScreen extends StatelessWidget {
                 Text(
                   '${controller.allEntries.length} total',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                 ),
             ],
