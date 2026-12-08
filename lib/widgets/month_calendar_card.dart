@@ -95,7 +95,8 @@ class MonthCalendarCard extends StatelessWidget {
                 final isSelected = HydraDateUtils.isSameDay(day, selectedDay);
                 final isToday = HydraDateUtils.isSameDay(day, today);
                 final summary = summaryLookup(day);
-                final tierColor = HydraColors.colorForRatio(
+                final isDark = colorScheme.brightness == Brightness.dark;
+                final heatColor = HydraColors.heatmapColorForRatio(
                   summary.progressRatio,
                   brightness: colorScheme.brightness,
                 );
@@ -104,21 +105,24 @@ class MonthCalendarCard extends StatelessWidget {
                 final fillColor = !inMonth
                     ? Colors.transparent
                     : (hasIntake
-                        ? tierColor.withValues(alpha: 0.85)
-                        : colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.45));
+                        ? heatColor
+                        : colorScheme.surfaceContainerLow);
 
+                final useLightText = hasIntake &&
+                    (isDark
+                        ? summary.progressRatio >= 0.4
+                        : summary.progressRatio >= 0.7);
                 final textColor = !inMonth
                     ? colorScheme.onSurfaceVariant.withValues(alpha: 0.35)
-                    : (hasIntake ? Colors.white : colorScheme.onSurface);
+                    : (useLightText ? Colors.white : colorScheme.onSurface);
 
                 return InkWell(
                   onTap: () => onSelectDay(day),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(11),
                   child: Container(
                     decoration: BoxDecoration(
                       color: fillColor,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(11),
                       border: Border.all(
                         color: isSelected
                             ? colorScheme.primary
@@ -142,16 +146,40 @@ class MonthCalendarCard extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Wrap(
               alignment: WrapAlignment.spaceEvenly,
               spacing: 10,
               runSpacing: 6,
-              children: const [
-                _LegendItem(color: HydraColors.tierLow, label: '<50%'),
-                _LegendItem(color: HydraColors.tierMid, label: '50–79%'),
-                _LegendItem(color: HydraColors.tierNear, label: '80–99%'),
-                _LegendItem(color: HydraColors.tierMet, label: 'Goal met'),
+              children: [
+                _LegendItem(
+                  color: HydraColors.heatmapColorForRatio(
+                    0.25,
+                    brightness: colorScheme.brightness,
+                  ),
+                  label: '<50%',
+                ),
+                _LegendItem(
+                  color: HydraColors.heatmapColorForRatio(
+                    0.55,
+                    brightness: colorScheme.brightness,
+                  ),
+                  label: '50–79%',
+                ),
+                _LegendItem(
+                  color: HydraColors.heatmapColorForRatio(
+                    0.85,
+                    brightness: colorScheme.brightness,
+                  ),
+                  label: '80–99%',
+                ),
+                _LegendItem(
+                  color: HydraColors.heatmapColorForRatio(
+                    1.0,
+                    brightness: colorScheme.brightness,
+                  ),
+                  label: 'Goal met',
+                ),
               ],
             ),
           ],
