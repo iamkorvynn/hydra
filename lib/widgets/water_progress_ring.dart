@@ -6,12 +6,12 @@ import 'package:hydra/theme/hydra_typography.dart';
 import 'package:hydra/utils/hydration_calculator.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Animated circular water-fill gauge showing today's intake vs daily goal.
+/// Animated circular water-fill hero gauge showing today's intake vs daily goal.
 class WaterProgressRing extends StatefulWidget {
   const WaterProgressRing({
     super.key,
     required this.summary,
-    this.size = 228,
+    this.size = 240,
     this.animateWave = true,
   });
 
@@ -32,7 +32,7 @@ class _WaterProgressRingState extends State<WaterProgressRing>
     super.initState();
     _waveController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2800),
+      duration: const Duration(milliseconds: 3000),
     );
     if (widget.animateWave) {
       _waveController.repeat();
@@ -60,12 +60,32 @@ class _WaterProgressRingState extends State<WaterProgressRing>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
     final summary = widget.summary;
     final targetProgress = summary.clampedProgress;
-    final tierColor = HydraColors.colorForRatio(
-      summary.progressRatio,
-      brightness: colorScheme.brightness,
-    );
+
+    final trackColor = isDark
+        ? HydraColors.darkSurfaceContainerHigh
+        : HydraColors.lightSurfaceContainerHigh;
+    final innerBgColor = isDark
+        ? HydraColors.darkSurface
+        : HydraColors.lightSurface;
+    final innerBorderColor = isDark
+        ? Colors.white.withValues(alpha: 0.10)
+        : HydraColors.lightOutlineVariant.withValues(alpha: 0.45);
+
+    final waveBackColor = isDark
+        ? HydraColors.oceanBlue.withValues(alpha: 0.30)
+        : HydraColors.lightSecondaryContainer.withValues(alpha: 0.55);
+    final waveFrontColor = isDark
+        ? HydraColors.skyWater.withValues(alpha: 0.34)
+        : HydraColors.lightPrimaryFixed.withValues(alpha: 0.80);
+
+    final ringColors = summary.isGoalMet
+        ? [HydraColors.oceanBlue, HydraColors.aquaTeal, HydraColors.tierMet]
+        : (isDark
+            ? [HydraColors.oceanBlue, HydraColors.aquaTeal, HydraColors.skyWater]
+            : [HydraColors.deepOcean, HydraColors.oceanBlue, const Color(0xFF4FDBCC)]);
 
     return Semantics(
       label:
@@ -85,47 +105,38 @@ class _WaterProgressRingState extends State<WaterProgressRing>
                   painter: _WaterRingPainter(
                     progress: animatedProgress,
                     wavePhase: _waveController.value * 2 * math.pi,
-                    trackColor: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.55),
-                    ringColor: summary.isGoalMet
-                        ? HydraColors.tierMet
-                        : colorScheme.primary,
-                    waterBackColor: tierColor.withValues(alpha: 0.22),
-                    waterFrontColor: tierColor.withValues(alpha: 0.36),
+                    trackColor: trackColor,
+                    innerBgColor: innerBgColor,
+                    innerBorderColor: innerBorderColor,
+                    ringColors: ringColors,
+                    waterBackColor: waveBackColor,
+                    waterFrontColor: waveFrontColor,
                   ),
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(28),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: (summary.isGoalMet
+                            Text(
+                              '${summary.percentage}%',
+                              style: HydraTypography.ringPercent.copyWith(
+                                color: summary.isGoalMet
+                                    ? (isDark
                                         ? HydraColors.tierMet
-                                        : colorScheme.primary)
-                                    .withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                '${summary.percentage}%',
-                                style: HydraTypography.chipLabel.copyWith(
-                                  color: summary.isGoalMet
-                                      ? HydraColors.tierMet
-                                      : colorScheme.primary,
-                                ),
+                                        : HydraColors.deepOcean)
+                                    : (isDark
+                                        ? HydraColors.skyWater
+                                        : HydraColors.deepOcean),
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               HydraCalculator.formatMl(summary.totalMl),
-                              style: HydraTypography.ringValue.copyWith(
+                              style: HydraTypography.statValue.copyWith(
+                                fontSize: 19,
                                 color: colorScheme.onSurface,
                               ),
                               textAlign: TextAlign.center,
@@ -133,22 +144,38 @@ class _WaterProgressRingState extends State<WaterProgressRing>
                             Text(
                               'of ${HydraCalculator.formatMl(summary.goalMl)}',
                               style: HydraTypography.ringGoal.copyWith(
+                                fontSize: 13,
                                 color: colorScheme.onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Text(
-                              HydraCalculator.statusText(summary),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: summary.isGoalMet
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: (summary.isGoalMet
                                         ? HydraColors.tierMet
-                                        : colorScheme.secondary,
-                                  ),
-                              textAlign: TextAlign.center,
+                                        : colorScheme.secondary)
+                                    .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                HydraCalculator.statusText(summary),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: summary.isGoalMet
+                                          ? (isDark
+                                              ? HydraColors.tierMet
+                                              : HydraColors.deepOcean)
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           ],
                         ),
@@ -170,7 +197,9 @@ class _WaterRingPainter extends CustomPainter {
     required this.progress,
     required this.wavePhase,
     required this.trackColor,
-    required this.ringColor,
+    required this.innerBgColor,
+    required this.innerBorderColor,
+    required this.ringColors,
     required this.waterBackColor,
     required this.waterFrontColor,
   });
@@ -178,7 +207,9 @@ class _WaterRingPainter extends CustomPainter {
   final double progress;
   final double wavePhase;
   final Color trackColor;
-  final Color ringColor;
+  final Color innerBgColor;
+  final Color innerBorderColor;
+  final List<Color> ringColors;
   final Color waterBackColor;
   final Color waterFrontColor;
 
@@ -187,9 +218,16 @@ class _WaterRingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     const strokeWidth = 14.0;
     final outerRadius = (math.min(size.width, size.height) - strokeWidth) / 2;
-    final innerRadius = outerRadius - strokeWidth / 2 - 4;
+    final innerRadius = outerRadius - strokeWidth / 2 - 5;
 
-    // Inner water fill clipped to a circle.
+    // Inner circular dish matching Stitch's crisp white/dark inner disc.
+    canvas.drawCircle(
+      center,
+      innerRadius,
+      Paint()..color = innerBgColor,
+    );
+
+    // Double-layered animated aqua wave fill clipped inside the inner disc.
     if (progress > 0.005) {
       final clipPath = Path()
         ..addOval(Rect.fromCircle(center: center, radius: innerRadius));
@@ -208,7 +246,7 @@ class _WaterRingPainter extends CustomPainter {
         bottom: bottom + 4,
         baseY: baseWaterY,
         amplitude: amplitude,
-        phase: wavePhase + math.pi * 0.8,
+        phase: wavePhase + math.pi * 0.85,
         color: waterBackColor,
       );
       _drawWave(
@@ -224,22 +262,39 @@ class _WaterRingPainter extends CustomPainter {
       canvas.restore();
     }
 
-    // Track ring.
+    // Subtle inner rim border.
+    canvas.drawCircle(
+      center,
+      innerRadius,
+      Paint()
+        ..color = innerBorderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    // Outer track ring.
     final trackPaint = Paint()
       ..color = trackColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawCircle(center, outerRadius, trackPaint);
 
-    // Active progress arc.
+    // Active progress arc with oceanic gradient.
     if (progress > 0) {
+      final rect = Rect.fromCircle(center: center, radius: outerRadius);
       final arcPaint = Paint()
-        ..color = ringColor
+        ..shader = SweepGradient(
+          startAngle: -math.pi / 2,
+          endAngle: 1.5 * math.pi,
+          colors: ringColors,
+          transform: const GradientRotation(-math.pi / 2),
+        ).createShader(rect)
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round;
+
       canvas.drawArc(
-        Rect.fromCircle(center: center, radius: outerRadius),
+        rect,
         -math.pi / 2,
         2 * math.pi * progress,
         false,
@@ -277,7 +332,7 @@ class _WaterRingPainter extends CustomPainter {
   bool shouldRepaint(covariant _WaterRingPainter oldDelegate) {
     return oldDelegate.progress != progress ||
         oldDelegate.wavePhase != wavePhase ||
-        oldDelegate.ringColor != ringColor ||
+        oldDelegate.innerBgColor != innerBgColor ||
         oldDelegate.waterFrontColor != waterFrontColor;
   }
 }

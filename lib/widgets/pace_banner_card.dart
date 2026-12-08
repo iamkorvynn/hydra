@@ -20,26 +20,38 @@ class PaceBannerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final accent = pace.isOnTrack ? HydraColors.tierMet : HydraColors.trendDown;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final accent = pace.isOnTrack
+        ? (isDark ? HydraColors.aquaTeal : HydraColors.oceanBlue)
+        : HydraColors.trendDown;
+    final badgeBg = pace.isOnTrack
+        ? (isDark
+            ? HydraColors.oceanBlue.withValues(alpha: 0.22)
+            : HydraColors.lightSecondaryContainer)
+        : HydraColors.trendDown.withValues(alpha: 0.14);
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
+                color: badgeBg,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 pace.isOnTrack
                     ? Icons.waves_rounded
                     : Icons.notifications_active_outlined,
-                color: accent,
-                size: 20,
+                color: pace.isOnTrack
+                    ? (isDark
+                        ? HydraColors.skyWater
+                        : HydraColors.lightOnSecondaryContainer)
+                    : accent,
+                size: 22,
               ),
             ),
             const SizedBox(width: 12),
@@ -50,7 +62,7 @@ class PaceBannerCard extends StatelessWidget {
                   Text(
                     milestoneLabel ?? pace.label,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                   ),
                   const SizedBox(height: 2),
@@ -69,8 +81,8 @@ class PaceBannerCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(12),
+                color: colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -89,6 +101,7 @@ class PaceBannerCard extends StatelessWidget {
                         : 'Off',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w700,
+                          color: colorScheme.primary,
                         ),
                   ),
                 ],

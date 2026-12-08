@@ -21,18 +21,16 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final effectiveAccent = accentColor ?? colorScheme.primary;
+    final effectiveAccent = accentColor ?? colorScheme.secondary;
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, size: 18, color: effectiveAccent),
-                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     label,
@@ -43,21 +41,25 @@ class StatCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                const SizedBox(width: 6),
+                Icon(icon, size: 18, color: effectiveAccent),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               value,
               style: HydraTypography.statValue.copyWith(
+                fontSize: 23,
                 color: colorScheme.onSurface,
               ),
             ),
             if (subtitle != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
                 subtitle!,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
                     ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

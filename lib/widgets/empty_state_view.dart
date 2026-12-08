@@ -1,3 +1,4 @@
+import 'package:hydra/theme/hydra_colors.dart';
 import 'package:hydra/theme/hydra_typography.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,7 @@ class EmptyStateView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
 
     return Card(
       child: Padding(
@@ -29,13 +31,21 @@ class EmptyStateView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 54,
+              height: 54,
               decoration: BoxDecoration(
-                color: colorScheme.primaryContainer.withValues(alpha: 0.65),
+                color: isDark
+                    ? HydraColors.oceanBlue.withValues(alpha: 0.24)
+                    : HydraColors.lightSecondaryContainer.withValues(alpha: 0.7),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: colorScheme.primary, size: 26),
+              child: Icon(
+                icon,
+                color: isDark
+                    ? HydraColors.skyWater
+                    : HydraColors.lightOnSecondaryContainer,
+                size: 26,
+              ),
             ),
             const SizedBox(height: 12),
             Text(

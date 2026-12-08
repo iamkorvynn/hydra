@@ -1,4 +1,5 @@
 import 'package:hydra/models/water_entry.dart';
+import 'package:hydra/theme/hydra_colors.dart';
 import 'package:hydra/theme/hydra_typography.dart';
 import 'package:hydra/utils/date_utils.dart';
 import 'package:hydra/utils/hydration_calculator.dart';
@@ -22,6 +23,7 @@ class EntryListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
     final timeStr = HydraDateUtils.formatTime(entry.timestamp);
     final datePrefix =
         showDate ? '${HydraDateUtils.formatMonthDay(entry.timestamp)} • ' : '';
@@ -31,20 +33,22 @@ class EntryListTile extends StatelessWidget {
       label: '${entry.amountMl} milliliters at $timeStr',
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer.withValues(alpha: 0.75),
+                  color: isDark
+                      ? HydraColors.oceanBlue.withValues(alpha: 0.22)
+                      : HydraColors.lightSurfaceContainerLow,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.water_drop_rounded,
-                  color: colorScheme.primary,
-                  size: 22,
+                  color: isDark ? HydraColors.skyWater : HydraColors.oceanBlue,
+                  size: 20,
                 ),
               ),
               const SizedBox(width: 12),
@@ -54,11 +58,16 @@ class EntryListTile extends StatelessWidget {
                   children: [
                     Text(
                       HydraCalculator.formatMl(entry.amountMl),
-                      style: HydraTypography.sectionTitle.copyWith(fontSize: 16),
+                      style: HydraTypography.sectionTitle.copyWith(
+                        fontSize: 16,
+                        color: colorScheme.primary,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      hasNote ? '$datePrefix$timeStr • ${entry.note}' : '$datePrefix$timeStr',
+                      hasNote
+                          ? '$datePrefix$timeStr • ${entry.note}'
+                          : '$datePrefix$timeStr',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),

@@ -1,7 +1,8 @@
+import 'package:hydra/theme/hydra_colors.dart';
 import 'package:hydra/theme/hydra_typography.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Quick-add ml buttons, custom amount trigger, and optional undo pill.
+/// Thumb-friendly quick-add ml tiles, custom amount trigger, and optional undo action.
 class QuickAddBar extends StatelessWidget {
   const QuickAddBar({
     super.key,
@@ -23,6 +24,7 @@ class QuickAddBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final featuredIndex = presets.isEmpty ? -1 : presets.length ~/ 2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -36,44 +38,173 @@ class QuickAddBar extends StatelessWidget {
                 onPressed: onUndo,
                 icon: const Icon(Icons.undo_rounded, size: 18),
                 label: Text(undoLabel ?? 'Undo'),
+              )
+            else
+              Text(
+                'Tap to log',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
               ),
           ],
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final ml in presets)
-              FilledButton.tonalIcon(
-                onPressed: () => onQuickAdd(ml),
-                icon: const Icon(Icons.water_drop_rounded, size: 18),
-                label: Text('+$ml ml', style: HydraTypography.chipLabel),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const spacing = 10.0;
+            final columns = constraints.maxWidth >= 540
+                ? 6
+                : (constraints.maxWidth >= 300 ? 3 : 2);
+            final tileWidth =
+                (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                for (var i = 0; i < presets.length; i++)
+                  SizedBox(
+                    width: tileWidth,
+                    child: _QuickAddTile(
+                      amountMl: presets[i],
+                      featured: i == featuredIndex,
+                      onTap: () => onQuickAdd(presets[i]),
+                    ),
                   ),
+                SizedBox(
+                  width: tileWidth,
+                  child: _CustomAddTile(onTap: onCustomAdd),
                 ),
-              ),
-            OutlinedButton.icon(
-              onPressed: onCustomAdd,
-              icon: Icon(
-                Icons.tune_rounded,
-                size: 18,
-                color: colorScheme.primary,
-              ),
-              label: const Text('Custom', style: HydraTypography.chipLabel),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ],
+    );
+  }
+}
+
+class _QuickAddTile extends StatelessWidget {
+  const _QuickAddTile({
+    required this.amountMl,
+    required this.featured,
+    required this.onTap,
+  });
+
+  final int amountMl;
+  final bool featured;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+
+    final bgColor = featured
+        ? (isDark ? HydraColors.oceanBlue : HydraColors.deepOcean)
+        : colorScheme.surface;
+    final fgColor = featured ? Colors.white : colorScheme.onSurface;
+    final iconColor = featured
+        ? HydraColors.lightPrimaryFixed
+        : (isDark ? HydraColors.skyWater : HydraColors.oceanBlue);
+    final borderColor = featured
+        ? Colors.transparent
+        : (isDark
+            ? Colors.white.withValues(alpha: 0.10)
+            : HydraColors.lightOutlineVariant.withValues(alpha: 0.45));
+
+    return Material(
+      color: bgColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.water_drop_rounded, size: 22, color: iconColor),
+                const SizedBox(height: 5),
+                Text(
+                  '+$amountMl ml',
+                  style: HydraTypography.chipLabel.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: fgColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CustomAddTile extends StatelessWidget {
+  const _CustomAddTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+
+    return Material(
+      color: isDark
+          ? HydraColors.darkSurfaceVariant
+          : HydraColors.lightSurfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.10)
+              : HydraColors.lightOutlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.tune_rounded,
+                  size: 22,
+                  color: colorScheme.primary,
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Custom',
+                  style: HydraTypography.chipLabel.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.primary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
