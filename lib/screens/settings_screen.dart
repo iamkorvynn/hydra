@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:hydra/models/hydra_settings.dart';
 import 'package:hydra/services/hydra_controller.dart';
+import 'package:hydra/theme/hydra_colors.dart';
 import 'package:hydra/theme/hydra_typography.dart';
 import 'package:hydra/utils/date_utils.dart';
 import 'package:hydra/utils/hydration_calculator.dart';
@@ -163,6 +164,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _adjustQuickAddPreset(int index, int delta) async {
+    final presets = List<int>.from(widget.controller.settings.quickAddPresets);
+    if (index < 0 || index >= presets.length) return;
+    final updated = (presets[index] + delta).clamp(
+      HydraValidation.minAmountMl,
+      HydraValidation.maxAmountMl,
+    );
+    if (updated == presets[index]) return;
+    presets[index] = updated;
+    await widget.controller.updateSettings(
+      widget.controller.settings.copyWith(quickAddPresets: presets),
+    );
+  }
+
   Future<void> _editQuickAddPresets() async {
     final updated = await showQuickAddPresetsDialog(
       context,
@@ -275,8 +290,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = widget.controller.settings;
-    final plan = ReminderCalculator.computePlan(settings: settings);
+    final plan = ReminderCalculator.computePlan(
+      settings: settings,
+      now: widget.controller.now,
+    );
     final suggested = _suggestedGoalMl;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
 
     // Uses SingleChildScrollView + Column (never ListView) so all form fields validate cleanly.
     return SingleChildScrollView(
@@ -284,6 +304,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('Settings', style: HydraTypography.pageTitle),
+          const SizedBox(height: 3),
+          Text(
+            'Preferences & hydration goals',
+            style: HydraTypography.pageSubtitle.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 18),
+          _SectionLabel('HYDRATION GOAL & BODY WEIGHT'),
+          const SizedBox(height: 8),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -292,7 +323,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Daily goal', style: HydraTypography.sectionTitle),
+                    Row(
+                      children: [
+                        _SettingsIconBadge(
+                          icon: Icons.flag_rounded,
+                          bgColor: isDark
+                              ? HydraColors.oceanBlue.withValues(alpha: 0.24)
+                              : HydraColors.lightSecondaryContainer,
+                          iconColor: isDark
+                              ? HydraColors.skyWater
+                              : HydraColors.lightOnSecondaryContainer,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Daily Goal',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                suggested != null &&
+                                        suggested == settings.dailyGoalMl
+                                    ? 'Recommended target'
+                                    : 'Daily hydration target',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${HydraCalculator.formatMl(settings.dailyGoalMl)} / day',
+                          style: HydraTypography.sectionTitle.copyWith(
+                            fontSize: 15.5,
+                            color: colorScheme.primary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _goalController,
@@ -318,7 +397,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const Divider(height: 28),
                     TextFormField(
                       controller: _weightController,
                       keyboardType:
@@ -335,26 +414,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     if (suggested != null) ...[
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Suggested: ${HydraCalculator.formatMl(suggested)} (35 ml/kg)',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Suggested: ${HydraCalculator.formatMl(suggested)} (35 ml/kg)',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: colorScheme.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
                             ),
-                          ),
-                          TextButton(
-                            onPressed: _applySuggestedGoal,
-                            child: const Text('Apply'),
-                          ),
-                        ],
+                            TextButton(
+                              onPressed: _applySuggestedGoal,
+                              child: const Text('Apply'),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                     const SizedBox(height: 14),
@@ -362,185 +450,343 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onPressed: _saveGoalAndWeight,
                       child: const Text('Save goal'),
                     ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: _editQuickAddPresets,
-                      icon: const Icon(Icons.tune_rounded, size: 18),
-                      label: Text(
-                        'Quick-add presets (${settings.quickAddPresets.join(" / ")} ml)',
-                      ),
-                    ),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+          _SectionLabel('QUICK-ADD SIZES'),
+          const SizedBox(height: 8),
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Hydration reminders', style: HydraTypography.sectionTitle),
-                  const SizedBox(height: 6),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Recurring reminders'),
-                    subtitle: Text(
-                      settings.remindersEnabled
-                          ? '${plan.dailySlots.length} daily nudges scheduled'
-                          : 'Reminders paused',
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < settings.quickAddPresets.length; i++) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 11,
                     ),
-                    value: settings.remindersEnabled,
-                    onChanged: _toggleReminders,
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    initialValue: _intervalOptions.contains(
-                      settings.reminderIntervalMinutes,
-                    )
-                        ? settings.reminderIntervalMinutes
-                        : 120,
-                    decoration: const InputDecoration(
-                      labelText: 'Reminder interval',
-                      prefixIcon: Icon(Icons.timer_outlined),
-                    ),
-                    items: [
-                      for (final mins in _intervalOptions)
-                        DropdownMenuItem(
-                          value: mins,
-                          child: Text(_formatInterval(mins)),
+                    child: Row(
+                      children: [
+                        _SettingsIconBadge(
+                          icon: _presetIcon(i),
+                          bgColor: colorScheme.surfaceContainerLow,
+                          iconColor: colorScheme.primary,
                         ),
-                    ],
-                    onChanged: settings.remindersEnabled
-                        ? (value) {
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _presetTitle(i),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              Text(
+                                '+${settings.quickAddPresets[i]} ml',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton.filledTonal(
+                          tooltip: 'Decrease preset ${i + 1}',
+                          onPressed: () => _adjustQuickAddPreset(i, -50),
+                          style: IconButton.styleFrom(
+                            backgroundColor: colorScheme.surfaceContainer,
+                            foregroundColor: colorScheme.onSurface,
+                          ),
+                          icon: const Icon(Icons.remove_rounded, size: 18),
+                          constraints: const BoxConstraints.tightFor(
+                            width: 34,
+                            height: 34,
+                          ),
+                          padding: EdgeInsets.zero,
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton.filledTonal(
+                          tooltip: 'Increase preset ${i + 1}',
+                          onPressed: () => _adjustQuickAddPreset(i, 50),
+                          style: IconButton.styleFrom(
+                            backgroundColor: colorScheme.surfaceContainer,
+                            foregroundColor: colorScheme.onSurface,
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          constraints: const BoxConstraints.tightFor(
+                            width: 34,
+                            height: 34,
+                          ),
+                          padding: EdgeInsets.zero,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                ],
+                InkWell(
+                  onTap: _editQuickAddPresets,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 13,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 18,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Quick-add presets (${settings.quickAddPresets.join(" / ")} ml)',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelLarge
+                                ?.copyWith(
+                                  color: colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _SectionLabel('REMINDERS'),
+          const SizedBox(height: 8),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: _SettingsIconBadge(
+                          icon: Icons.notifications_active_outlined,
+                          bgColor: isDark
+                              ? HydraColors.oceanBlue.withValues(alpha: 0.24)
+                              : HydraColors.lightSecondaryContainer,
+                          iconColor: isDark
+                              ? HydraColors.skyWater
+                              : HydraColors.lightOnSecondaryContainer,
+                        ),
+                        title: const Text(
+                          'Hydration Reminders',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          settings.remindersEnabled
+                              ? '${plan.dailySlots.length} daily nudges scheduled'
+                              : 'Reminders paused',
+                        ),
+                        value: settings.remindersEnabled,
+                        onChanged: _toggleReminders,
+                      ),
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<int>(
+                        key: ValueKey('interval_${settings.reminderIntervalMinutes}'),
+                        initialValue: _intervalOptions.contains(
+                          settings.reminderIntervalMinutes,
+                        )
+                            ? settings.reminderIntervalMinutes
+                            : 120,
+                        decoration: const InputDecoration(
+                          labelText: 'Reminder interval',
+                          prefixIcon: Icon(Icons.timer_outlined),
+                        ),
+                        items: [
+                          for (final mins in _intervalOptions)
+                            DropdownMenuItem(
+                              value: mins,
+                              child: Text(_formatInterval(mins)),
+                            ),
+                        ],
+                        onChanged: settings.remindersEnabled
+                            ? (value) {
+                                if (value == null) return;
+                                widget.controller.updateSettings(
+                                  settings.copyWith(reminderIntervalMinutes: value),
+                                );
+                              }
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: settings.remindersEnabled
+                                  ? () => _pickReminderTime(isStart: true)
+                                  : null,
+                              icon: const Icon(Icons.wb_sunny_outlined, size: 18),
+                              label: Text(
+                                'From ${HydraDateUtils.formatMinutesOfDay(settings.reminderStartMinutes)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: settings.remindersEnabled
+                                  ? () => _pickReminderTime(isStart: false)
+                                  : null,
+                              icon: const Icon(Icons.nightlight_outlined, size: 18),
+                              label: Text(
+                                'To ${HydraDateUtils.formatMinutesOfDay(settings.reminderEndMinutes)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 24),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: _SettingsIconBadge(
+                          icon: Icons.hourglass_bottom_rounded,
+                          bgColor: colorScheme.surfaceContainerLow,
+                          iconColor: colorScheme.primary,
+                        ),
+                        title: const Text(
+                          'Inactivity nudge',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          "Remind me if I haven't logged in ${settings.inactivityHours}h",
+                        ),
+                        value: settings.inactivityReminderEnabled,
+                        onChanged: (value) async {
+                          if (value) {
+                            await widget.controller
+                                .requestNotificationPermissions();
+                          }
+                          await widget.controller.updateSettings(
+                            settings.copyWith(inactivityReminderEnabled: value),
+                          );
+                        },
+                      ),
+                      if (settings.inactivityReminderEnabled) ...[
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<int>(
+                          key: ValueKey('inactivity_${settings.inactivityHours}'),
+                          initialValue: _inactivityHourOptions.contains(
+                            settings.inactivityHours,
+                          )
+                              ? settings.inactivityHours
+                              : 3,
+                          decoration: const InputDecoration(
+                            labelText: 'Inactivity window',
+                            prefixIcon: Icon(Icons.hourglass_bottom_rounded),
+                          ),
+                          items: [
+                            for (final hrs in _inactivityHourOptions)
+                              DropdownMenuItem(
+                                value: hrs,
+                                child: Text('$hrs hour${hrs == 1 ? '' : 's'}'),
+                              ),
+                          ],
+                          onChanged: (value) {
                             if (value == null) return;
                             widget.controller.updateSettings(
-                              settings.copyWith(reminderIntervalMinutes: value),
+                              settings.copyWith(inactivityHours: value),
                             );
-                          }
-                        : null,
+                          },
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: 12),
+                ),
+                const Divider(height: 1),
+                InkWell(
+                  onTap: () => showReminderPreviewSheet(context, plan: plan),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 13,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 18,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Preview reminder times',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelLarge
+                              ?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _SectionLabel('APPEARANCE'),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: settings.remindersEnabled
-                              ? () => _pickReminderTime(isStart: true)
-                              : null,
-                          icon: const Icon(Icons.wb_sunny_outlined, size: 18),
-                          label: Text(
-                            'From ${HydraDateUtils.formatMinutesOfDay(settings.reminderStartMinutes)}',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: settings.remindersEnabled
-                              ? () => _pickReminderTime(isStart: false)
-                              : null,
-                          icon: const Icon(Icons.nightlight_outlined, size: 18),
-                          label: Text(
-                            'To ${HydraDateUtils.formatMinutesOfDay(settings.reminderEndMinutes)}',
-                          ),
-                        ),
+                      Text('Theme', style: HydraTypography.sectionTitle),
+                      const Spacer(),
+                      Text(
+                        'Fresh Aqua',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => showReminderPreviewSheet(
-                        context,
-                        plan: plan,
-                      ),
-                      icon: const Icon(Icons.schedule_rounded, size: 18),
-                      label: const Text('Preview reminder times'),
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Inactivity nudge'),
-                    subtitle: Text(
-                      "Remind me if I haven't logged in ${settings.inactivityHours}h",
-                    ),
-                    value: settings.inactivityReminderEnabled,
-                    onChanged: (value) async {
-                      if (value) {
-                        await widget.controller.requestNotificationPermissions();
-                      }
-                      await widget.controller.updateSettings(
-                        settings.copyWith(inactivityReminderEnabled: value),
-                      );
-                    },
-                  ),
-                  if (settings.inactivityReminderEnabled) ...[
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<int>(
-                      initialValue: _inactivityHourOptions.contains(
-                        settings.inactivityHours,
-                      )
-                          ? settings.inactivityHours
-                          : 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Inactivity window',
-                        prefixIcon: Icon(Icons.hourglass_bottom_rounded),
-                      ),
-                      items: [
-                        for (final hrs in _inactivityHourOptions)
-                          DropdownMenuItem(
-                            value: hrs,
-                            child: Text('$hrs hour${hrs == 1 ? '' : 's'}'),
-                          ),
-                      ],
-                      onChanged: (value) {
-                        if (value == null) return;
-                        widget.controller.updateSettings(
-                          settings.copyWith(inactivityHours: value),
-                        );
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Appearance', style: HydraTypography.sectionTitle),
                   const SizedBox(height: 12),
-                  SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text('System'),
-                        icon: Icon(Icons.brightness_auto_outlined),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text('Light'),
-                        icon: Icon(Icons.light_mode_outlined),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text('Dark'),
-                        icon: Icon(Icons.dark_mode_outlined),
-                      ),
-                    ],
-                    selected: {settings.themeMode},
-                    onSelectionChanged: (selection) {
+                  _ThemeModeSelector(
+                    selected: settings.themeMode,
+                    onSelected: (mode) {
                       widget.controller.updateSettings(
-                        settings.copyWith(themeMode: selection.first),
+                        settings.copyWith(themeMode: mode),
                       );
                     },
                   ),
@@ -548,15 +794,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+          _SectionLabel('DATA & STORAGE'),
+          const SizedBox(height: 8),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Data', style: HydraTypography.sectionTitle),
-                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -582,16 +828,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: const Icon(Icons.file_upload_outlined, size: 18),
                     label: const Text('Import JSON backup'),
                   ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: _confirmClearAllData,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error,
-                    ),
-                    icon: const Icon(Icons.delete_forever_outlined, size: 18),
-                    label: const Text('Clear all data'),
-                  ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Material(
+            color: colorScheme.errorContainer.withValues(
+              alpha: isDark ? 0.35 : 0.55,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(
+                color: colorScheme.error.withValues(alpha: 0.25),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _confirmClearAllData,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    _SettingsIconBadge(
+                      icon: Icons.delete_forever_outlined,
+                      bgColor: colorScheme.errorContainer,
+                      iconColor: colorScheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Clear all data',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
+                                  color: colorScheme.onErrorContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          Text(
+                            'Reset history, streaks, and preferences',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: colorScheme.onErrorContainer
+                                      .withValues(alpha: 0.8),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: colorScheme.onErrorContainer,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -600,10 +900,178 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  IconData _presetIcon(int index) {
+    const icons = [
+      Icons.water_drop_outlined,
+      Icons.local_drink_outlined,
+      Icons.local_cafe_outlined,
+      Icons.water_outlined,
+      Icons.sports_bar_outlined,
+    ];
+    if (index < icons.length) return icons[index];
+    return Icons.local_drink_outlined;
+  }
+
+  String _presetTitle(int index) {
+    const names = [
+      'Small Sip',
+      'Small Glass',
+      'Standard Cup',
+      'Tall Glass',
+      'Water Bottle',
+    ];
+    if (index < names.length) return names[index];
+    return 'Preset ${index + 1}';
+  }
+
   String _formatInterval(int minutes) {
     if (minutes < 60) return 'Every $minutes min';
     if (minutes == 60) return 'Every 1 hour';
     if (minutes == 90) return 'Every 1.5 hours';
     return 'Every ${minutes ~/ 60} hours';
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        title,
+        style: HydraTypography.sectionHeaderCaps.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsIconBadge extends StatelessWidget {
+  const _SettingsIconBadge({
+    required this.icon,
+    required this.bgColor,
+    required this.iconColor,
+  });
+
+  final IconData icon;
+  final Color bgColor;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 20, color: iconColor),
+    );
+  }
+}
+
+class _ThemeModeSelector extends StatelessWidget {
+  const _ThemeModeSelector({
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final ThemeMode selected;
+  final ValueChanged<ThemeMode> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    const options = [
+      (ThemeMode.system, 'System', Icons.brightness_auto_outlined),
+      (ThemeMode.light, 'Light', Icons.light_mode_outlined),
+      (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (final (mode, label, icon) in options)
+            Expanded(
+              child: _ThemeOptionButton(
+                label: label,
+                icon: icon,
+                selected: selected == mode,
+                isDark: isDark,
+                onTap: () => onSelected(mode),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeOptionButton extends StatelessWidget {
+  const _ThemeOptionButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final pillColor = selected
+        ? (isDark ? HydraColors.darkSurfaceContainerHigh : colorScheme.surface)
+        : Colors.transparent;
+    final fgColor = selected ? colorScheme.primary : colorScheme.onSurfaceVariant;
+
+    return Material(
+      color: pillColor,
+      elevation: selected ? 0.5 : 0,
+      shadowColor: Colors.black.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: fgColor),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: fgColor,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
