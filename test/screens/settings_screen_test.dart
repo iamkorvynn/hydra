@@ -141,5 +141,53 @@ void main() {
 
       await tester.runAsync(() => ctx.db.close());
     });
+
+    testWidgets('renders Stitch sections and adjusts quick-add preset sizes inline', (tester) async {
+      final ctx = await createController(tester);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: ctx.controller,
+              builder: (_, _) => SettingsScreen(controller: ctx.controller),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Preferences & hydration goals'), findsOneWidget);
+      expect(find.text('HYDRATION GOAL & BODY WEIGHT'), findsOneWidget);
+      expect(find.text('QUICK-ADD SIZES'), findsOneWidget);
+      expect(find.text('REMINDERS'), findsOneWidget);
+      expect(find.text('APPEARANCE'), findsOneWidget);
+      expect(find.text('DATA & STORAGE'), findsOneWidget);
+      expect(find.text('Fresh Aqua'), findsOneWidget);
+      expect(find.text('Reset history, streaks, and preferences'), findsOneWidget);
+
+      final initialFirst = ctx.controller.settings.quickAddPresets.first;
+      await tester.scrollUntilVisible(
+        find.byTooltip('Increase preset 1'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byTooltip('Increase preset 1'));
+      await pumpUntil(
+        tester,
+        () => ctx.controller.settings.quickAddPresets.first == initialFirst + 50,
+      );
+      expect(ctx.controller.settings.quickAddPresets.first, initialFirst + 50);
+
+      await tester.tap(find.byTooltip('Decrease preset 1'));
+      await pumpUntil(
+        tester,
+        () => ctx.controller.settings.quickAddPresets.first == initialFirst,
+      );
+      expect(ctx.controller.settings.quickAddPresets.first, initialFirst);
+
+      await tester.runAsync(() => ctx.db.close());
+    });
   });
 }

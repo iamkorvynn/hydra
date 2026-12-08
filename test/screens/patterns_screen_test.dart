@@ -85,5 +85,41 @@ void main() {
 
       await tester.runAsync(() => ctx.db.close());
     });
+
+    testWidgets('renders Stitch heatmap, averages, and Best Day highlight card', (tester) async {
+      final ctx = await createController(tester);
+      await tester.runAsync(() async {
+        await ctx.controller.addWater(
+          2600,
+          timestamp: DateTime(2026, 11, 18, 11, 0),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: ctx.controller,
+              builder: (_, _) => PatternsScreen(controller: ctx.controller),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Hydration Patterns'), findsOneWidget);
+      expect(find.text('Monthly consistency & intake trends'), findsOneWidget);
+      expect(find.text('Tap any day to inspect intake'), findsOneWidget);
+      expect(find.text('7-Day Average'), findsOneWidget);
+      expect(find.text('30-Day Average'), findsOneWidget);
+      expect(find.text('Best Day'), findsOneWidget);
+      expect(find.text('Nov 18 · 2,600 ml'), findsOneWidget);
+
+      await tester.tap(find.text('18').first);
+      await tester.pump();
+      expect(find.textContaining('Nov 18 · 2,600 ml (130% of goal)'), findsOneWidget);
+
+      await tester.runAsync(() => ctx.db.close());
+    });
   });
 }

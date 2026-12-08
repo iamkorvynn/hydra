@@ -8,10 +8,39 @@ void main() {
   group('HydraColors', () {
     test('lightScheme uses light brightness', () {
       expect(HydraColors.lightScheme.brightness, Brightness.light);
+      expect(HydraColors.deepOcean, const Color(0xFF005F73));
+      expect(HydraColors.oceanBlue, const Color(0xFF0A9396));
+      expect(HydraColors.aquaTeal, const Color(0xFF2EC4B6));
+      expect(HydraColors.skyWater, const Color(0xFF4CC9F0));
+      expect(HydraColors.mistBlue, const Color(0xFFE0F7FA));
+      expect(HydraColors.crystalCyan, const Color(0xFF94D2BD));
     });
 
     test('darkScheme uses dark brightness', () {
       expect(HydraColors.darkScheme.brightness, Brightness.dark);
+    });
+
+    test('heatmapColorForRatio maps light and dark intensities', () {
+      expect(
+        HydraColors.heatmapColorForRatio(0),
+        HydraColors.lightSurfaceVariant,
+      );
+      expect(
+        HydraColors.heatmapColorForRatio(0.25),
+        HydraColors.lightPrimaryFixed,
+      );
+      expect(
+        HydraColors.heatmapColorForRatio(0.55),
+        HydraColors.lightPrimaryFixedDim,
+      );
+      expect(
+        HydraColors.heatmapColorForRatio(1.0),
+        HydraColors.deepOcean,
+      );
+      expect(
+        HydraColors.heatmapColorForRatio(1.0, brightness: Brightness.dark),
+        HydraColors.aquaTeal,
+      );
     });
 
     test('colorForRatio maps tiers across thresholds', () {

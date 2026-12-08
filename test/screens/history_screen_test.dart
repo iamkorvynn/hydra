@@ -97,5 +97,44 @@ void main() {
 
       await tester.runAsync(() => ctx.db.close());
     });
+
+    testWidgets('renders Stitch history header and expands recent daily log card', (tester) async {
+      final ctx = await createController(tester);
+      await tester.runAsync(() async {
+        await ctx.controller.addWater(
+          1500,
+          timestamp: DateTime(2026, 11, 24, 9, 30),
+          note: 'Green tea',
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: ctx.controller,
+              builder: (_, _) => HistoryScreen(controller: ctx.controller),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Hydration History'), findsOneWidget);
+      expect(find.text('Daily intake & drink logs'), findsOneWidget);
+      expect(find.text('Recent daily logs'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Tue, Nov 24'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Tue, Nov 24'));
+      await tester.pump();
+
+      expect(find.textContaining('Green tea'), findsOneWidget);
+
+      await tester.runAsync(() => ctx.db.close());
+    });
   });
 }

@@ -5,6 +5,7 @@ import 'package:hydra/services/hydra_controller.dart';
 import 'package:hydra/services/notification_service.dart';
 import 'package:hydra/services/settings_repository.dart';
 import 'package:hydra/services/water_repository.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -53,7 +54,14 @@ void main() {
 
       await tester.tap(find.text('Settings'));
       await tester.pump();
-      expect(find.text('Settings'), findsNWidgets(2));
+      expect(find.text('Settings'), findsNWidgets(3)); // AppBar + nav bar + page title
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Settings'),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Dashboard'));
       await tester.pump();

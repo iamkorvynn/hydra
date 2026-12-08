@@ -107,5 +107,36 @@ void main() {
 
       await tester.runAsync(() => ctx.db.close());
     });
+
+    testWidgets('renders Stitch hydration header and updates status on goal met', (tester) async {
+      final ctx = await createController(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: ctx.controller,
+              builder: (_, _) => DashboardScreen(
+                controller: ctx.controller,
+                animateWave: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text("Today's Hydration"), findsOneWidget);
+      expect(find.text('Stay Refreshed'), findsOneWidget);
+      expect(find.text('Goal: 2,000 ml'), findsOneWidget);
+      expect(find.text('Quick add'), findsOneWidget);
+      expect(find.text('Tap to log'), findsOneWidget);
+
+      await tester.runAsync(() => ctx.controller.addWater(2000));
+      await tester.pump();
+
+      expect(find.text('Goal Reached'), findsOneWidget);
+
+      await tester.runAsync(() => ctx.db.close());
+    });
   });
 }
